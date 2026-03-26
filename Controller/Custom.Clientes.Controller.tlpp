@@ -1,0 +1,166 @@
+#include 'tlpp-core.th'
+#include 'tlpp-rest.th'
+#include 'tlpp-object.th'
+
+//seta o namespace da classe
+Namespace Custom.Clients.Controllers
+
+//inclui os namespaces necessarios do servico
+Using Namespace Custom.Clients.Services
+
+/*/{Protheus.doc} CustomClientController
+( Classe de servico REST para manipulacao de clientes )
+@type class
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+/*/
+Class CustomClientController
+
+	@Get("v1/clients")
+	Public Method GetClients() as Logical
+
+	@post("v1/clients")
+	Public Method PostClients() as Logical
+
+	@put("v1/clients")
+	Public Method PutClients() as Logical
+
+	@delete("v1/clients")
+	Public Method DeleteClients() as Logical
+
+	Public Method New() as Object
+
+EndClass
+
+/*/{Protheus.doc} CustomClientController::New
+( Metodo construtor da classe CustomClientController )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return object, instancia da classe CustomClientController
+/*/
+Method New() as Object Class CustomClientController
+Return self
+
+/*/{Protheus.doc} CustomClientController::GetClients
+( Metodo para obter a lista de clientes )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, sempre .T.
+/*/
+Method GetClients() Class CustomClientController
+
+	Local oService as Object
+	Local jResult as Json
+
+	oService := CustomClientService():New()
+	jResult := oService:ListClients(oRest:GetQueryRequest())
+
+	oRest:appendKeyHeaderResponse("Content-Type","application/json")
+	if jResult["success"]
+		oRest:SetResponse(jResult["data"])
+		oRest:SetStatusCode(jResult["statusCode"])
+	else
+		oRest:SetFault(jResult["statusCode"], jResult["data"])
+	endif
+
+	oService:DeActivate()
+	FreeObj(oService)
+	oService := Nil
+
+return .T.
+
+/*/{Protheus.doc} CustomClientController::PostClients
+( Metodo para inserir um cliente )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return Logical, sempre .T.
+/*/
+Method PostClients() Class CustomClientController
+
+	Local oService as Object
+	Local jResult as Json
+	local jBody as Json
+
+	oService := CustomClientService():New()
+
+	jBody    := JsonObject():new()
+
+	jBody:fromJson( upper(FwNoAccent( DecodeUTF8( oRest:GetBodyRequest() , "cp1252" ) )) )
+
+	jResult := oService:PostClient(jBody)
+
+	oRest:appendKeyHeaderResponse("Content-Type","application/json")
+
+	if jResult["success"]
+		oRest:SetResponse( jResult )
+		oRest:SetStatusCode(jResult["statusCode"])
+	else
+		oRest:resetStatusCode()
+		oRest:resetResponse()
+		oRest:setStatusCode(jResult["statusCode"])
+		oRest:setResponse( jResult )
+	endif
+
+	oService:DeActivate()
+	FreeObj(oService)
+	FreeObj(jBody)
+	FreeObj(jResult)
+
+return .t.
+
+Method PutClients() Class CustomClientController
+
+	local oService as Object
+	local jResult as Json
+	local jBody as Json
+	
+	oService := CustomClientService():New()
+
+	jBody    := JsonObject():new()
+
+	jBody:fromJson( upper(FwNoAccent( DecodeUTF8( oRest:GetBodyRequest() , "cp1252" ) )) )
+
+	jResult := oService:PutClient(jBody,oRest:GetQueryRequest())
+
+	oRest:appendKeyHeaderResponse("Content-Type","application/json")
+
+	if jResult["success"]
+		oRest:SetResponse( jResult )
+		oRest:SetStatusCode(jResult["statusCode"])
+	else
+		oRest:resetStatusCode()
+		oRest:resetResponse()
+		oRest:setStatusCode(jResult["statusCode"])
+		oRest:setResponse( jResult )
+	endif
+
+Return .T.
+
+Method DeleteClients() Class CustomClientController
+
+	Local oService as Object
+	Local jResult as Json
+
+	oService := CustomClientService():New()
+	jResult := oService:DeleteClient(oRest:GetQueryRequest())
+
+	oRest:appendKeyHeaderResponse("Content-Type","application/json")
+	if jResult["success"]
+		oRest:SetResponse(jResult["data"])
+		oRest:SetStatusCode(jResult["statusCode"])
+	else
+		oRest:SetFault(jResult["statusCode"], jResult["data"])
+	endif
+
+	oService:DeActivate()
+	FreeObj(oService)
+	oService := Nil
+
+Return .T.

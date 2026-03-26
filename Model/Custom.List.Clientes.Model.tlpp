@@ -1,0 +1,154 @@
+#include 'tlpp-core.th'
+#include 'tlpp-object.th'
+
+Namespace Custom.List.Clients.Model
+
+Using Namespace Custom.Clients.Services
+
+/*/{Protheus.doc} CustomListClientModel
+( Casse responsavel por adaptar os dados do Protheus para a API, utilizando o FWAdapterBaseV2 )
+@type class
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@see https://tdn.totvs.com/display/public/framework/09.+FWAdapterBaseV2
+/*/
+Class CustomListClientModel From FWAdapterBaseV2
+
+	Private data cVerb as Character
+
+	Public Method New(cVerb) as Object
+	Public Method GetListClients()
+	Public Method PrepareFromQueryParams(jParams as Json) as Variant
+	
+	Public Method IsOk() as Logical
+
+	Private Method BuildMapFields()
+	Private Method GetAndSetQuery()
+
+EndClass
+
+/*/{Protheus.doc} CustomListClientModel::New
+( Metodo construtor da classe CustomListClientModel )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@param cVerb, character, verb http
+@return object, CustomListClientModel
+/*/
+Method New(cVerb) as Object Class CustomListClientModel
+
+	Default cVerb := "GET"
+
+	_Super:New(cVerb)
+
+return self
+
+/*/{Protheus.doc} CustomListClientModel::GetListClients
+( Metodo responsavel por Criar a query e executar a busca no Protheus, setando os dados no response )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, sem retorno
+/*/
+Method GetListClients() Class CustomListClientModel
+	Local cWhere as Character
+	self:BuildMapFields()
+	self:GetAndSetQuery()
+
+	cWhere := "     SA1.A1_FILIAL = '" + FwXFilial("SA1") + "' "
+	cWhere += "AND  SA1.D_E_L_E_T_ = ' ' "
+
+	self:SetWhere( cWhere )
+	self:SetOrder( "A1_COD" )
+
+	If self:Execute()
+		self:FillGetResponse()
+	endif
+
+return nil
+
+/*/{Protheus.doc} CustomListClientModel::PrepareFromQueryParams
+( Metodo responsavel por preparar os parametros da query )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@param jParams, json, parametros da query
+@return variant, sem retorno
+/*/
+Method PrepareFromQueryParams(jParams as Json) Class CustomListClientModel
+	Local nX as Integer
+	Local aFilters as Array
+	Local aUrlFilter := {} as Array
+
+	if jParams:HasProperty("fields")
+		self:SetFields(jParams["fields"])
+	endif
+
+	if jParams:HasProperty("filter")
+		aFilters := StrTokArr(jParams["filter"],",")
+		For nX := 1 to Len(aFilters)
+			aadd(aUrlFilter,{"FILTER", aFilters[nX]})
+		Next
+		self:SetUrlFilter(aUrlFilter)
+	endif
+
+	if jParams:HasProperty("order")
+		self:SetOrderQuery(jParams["order"])
+	endif
+
+	if jParams:HasProperty("page")
+		self:setPage(jParams["page"])
+	endif
+
+	if jParams:HasProperty("pageSize")
+		self:setPageSize(jParams["pageSize"])
+	endif
+
+return nil
+
+/*/{Protheus.doc} CustomListClientModel::BuildMapFields
+( Metodo responsavel por mapear os campos da tabela SA1 )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, sem retorno
+/*/
+Method BuildMapFields() Class CustomListClientModel
+	Local aStructSx3 as Array
+	Local nX as Integer
+
+	aStructSx3 := FWSX3Util():GetListFieldsStruct( "SA1 " , .F. )
+
+	For nX := 1 to Len(aStructSx3)
+		self:AddMapFields(aStructSx3[nX][1], aStructSx3[nX][1], .T., .F., aStructSx3[nX], aStructSx3[nX][1])
+	Next nX
+
+return nil
+
+/*/{Protheus.doc} CustomListClientModel::GetAndSetQuery
+( Metodo responsavel por criar a query de busca no Protheus )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, sem retorno
+/*/
+Method GetAndSetQuery() Class CustomListClientModel
+	Local cQuery as Character
+
+	cQuery := "SELECT #QueryFields# "
+	cQuery += "FROM " + RetSqlName("SA1") + " SA1 "
+	cQuery += "WHERE #QueryWhere# "
+
+	self:SetQuery(cQuery)
+
+return nil
+
+Method isOk() As Logical Class CustomListClientModel
+return self:lOk
+

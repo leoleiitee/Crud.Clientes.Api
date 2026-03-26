@@ -1,0 +1,162 @@
+#include 'tlpp-core.th'
+#include 'tlpp-object.th'
+
+//seta o namespace da classe
+Namespace Custom.Clients.Services
+
+//inclui os namespaces necessarios do adaptador(model)
+Using Namespace Custom.List.Clients.Model
+Using Namespace Custom.Edit.Clients.Model
+
+/*/{Protheus.doc} CustomClientService
+( Classe de servico para manipulacao de clientes )
+@type class
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+/*/
+Class CustomClientService
+
+	Public Method New()
+	Public Method ListClients(jParams as Json)
+	Public Method PostClient(jBody as Json)
+	Public Method PutClient(jBody as Json, jParams as Json)
+	Public Method DeleteClient(jParams as Json)
+	Public Method DeActivate()
+
+	Private Data oClients
+
+EndClass
+
+/*/{Protheus.doc} CustomClientService::New
+( Metodo construtor da classe CustomClientService )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, instancia da classe CustomClientService
+/*/
+Method New() Class CustomClientService
+return self
+
+/*/{Protheus.doc} CustomClientService::DeActivate
+( Metodo para desativar a instancia do adaptador )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@return variant, sem retorno
+/*/
+Method DeActivate() Class CustomClientService
+	self:oClients:DeActivate()
+	FreeObj(self:oClients)
+	self:oClients := Nil
+return nil
+
+/*/{Protheus.doc} CustomClientService::ListClients
+( Metodo para obter a lista de clientes )
+@type method
+@version 12.1.2210
+@author Leonardo Barboza Ribeiro Leite
+@since 2/2/2025
+@param jParams, json, parametros da requisicao
+@return variant, json, json_response
+/*/
+Method ListClients(jParams as Json) Class CustomClientService
+	Local jResult as Json
+
+	jResult := JsonObject():New()
+
+	self:oClients := CustomListClientModel():New()
+	self:oClients:PrepareFromQueryParams(jParams)
+	self:oClients:GetListClients()
+
+	if self:oClients:IsOk()
+		jResult["success"]      := .T.
+		jResult["statusCode"]   := 200
+		jResult["data"]         := self:oClients:getJSONResponse()
+	else
+		jResult["success"]      := .F.
+		jResult["statusCode"]   := self:oClients:GetCode()
+		jResult["data"]         := self:oClients:GetMessage()
+	endif
+
+return jResult
+
+Method PostClient(jBody As Json) Class CustomClientService
+
+	Local jResult := JsonObject():New() as Json
+
+	self:oClients := CustomEditClientModel():New("POST")
+
+	self:oClients:PrepareFromPost(jBody)
+
+	if self:oClients:isOk()
+		self:oClients:ExecCRMA980()
+	endif
+
+	if self:oClients:IsOk()
+		jResult["success"]      := .T.
+		jResult["statusCode"]   := 200
+		jResult["data"]         := self:oClients:getJSONResponse()
+	else
+		jResult["success"]      := .F.
+		jResult["statusCode"]   := self:oClients:GetCode()
+		jResult["data"]         := self:oClients:GetMessage()
+	endif
+
+	self:oClients:DeActivate()
+
+return jResult
+
+Method PutClient(jBody AS JSon, JParams as Json) Class CustomClientService
+
+	Local jResult := JsonObject():New() as Json
+
+	self:oClients := CustomEditClientModel():New("PUT")
+
+	self:oClients:PrepareFromPut(jBody,jParams)
+
+	if self:oClients:isOk()
+		self:oClients:ExecCRMA980()
+	endif
+
+	if self:oClients:IsOk()
+		jResult["success"]      := .T.
+		jResult["statusCode"]   := 200
+		jResult["data"]         := self:oClients:getJSONResponse()
+	else
+		jResult["success"]      := .F.
+		jResult["statusCode"]   := self:oClients:GetCode()
+		jResult["data"]         := self:oClients:GetMessage()
+	endif
+
+	self:oClients:DeActivate()
+
+return jResult
+
+Method DeleteClient(jParams as Json) Class CustomClientService
+
+	Local jResult := JsonObject():New() as Json
+
+	self:oClients := CustomEditClientModel():New("DELETE")
+
+	self:oClients:PrepareFromDelete(jParams)
+
+	if self:oClients:isOk()
+		self:oClients:ExecCRMA980()
+	endif
+
+	if self:oClients:IsOk()
+		jResult["success"]      := .T.
+		jResult["statusCode"]   := 200
+		jResult["data"]         := self:oClients:getJSONResponse()
+	else
+		jResult["success"]      := .F.
+		jResult["statusCode"]   := self:oClients:GetCode()
+		jResult["data"]         := self:oClients:GetMessage()["message"]
+	endif
+
+	self:oClients:DeActivate()
+
+return jResult
