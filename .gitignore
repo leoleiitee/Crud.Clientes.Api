@@ -1,0 +1,12 @@
+# VSCode
+.vscode/
+
+# Imagens
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.ico
+*.svg
+*.webp
